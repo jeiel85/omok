@@ -71,7 +71,7 @@ class Sound(context: Context) : Sounds {
             if (!part.renameTo(file)) throw IOException("cannot rename $part")
         }
         pool.load(file.path, 1)
-    } catch (e: IOException) { Log.w("Gamnamu", "no sound: $name could not be written", e); null }
+    } catch (e: IOException) { Log.w("Omok", "no sound: $name could not be written", e); null }
 
     private companion object { const val RATE = 22050 }
 }

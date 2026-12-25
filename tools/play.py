@@ -172,6 +172,8 @@ while over is None and time.time() - t0 < 600:
     for x in told[1:]:
         if x[0] == "put": check(x[1] == "2" and cells[int(x[2])] == 0, f"white plays a free place: {x}"); cells[int(x[2])] = 2
         else: over = x
+    # (The stone that ends a game is told before the end is: with a five on the script's own board, the end is waited for.)
+    if over is None and any(five(cells, p) for p in range(N * N) if cells[p]): over = log.wait("over", 5, t); check(over is not None, "the end is told")
     if over is None and not asked and sum(1 for c in cells if c) >= 6:
         # With a game under way, a new board is asked about first.
         asked = True; tap(find("새 판")); check(lambda: (table() or {}).get("panel") == "new", "a new board is asked about in the middle of a game"); shot("5-asked"); sh("input keyevent 4")
@@ -186,6 +188,8 @@ t = time.time(); tap(find("판 보기", g["xml"])); check(lambda: (lambda s: s i
 free = next(p for p in order if cells[p] == 0); tap(at(free)); tap(at(free)); time.sleep(1); check(not [w for w in HAPPENED if log.said(w, t)], "after the end nothing can be played")
 g = start(); log.take(); check((g["black"] + g["white"]) == count, "opened again, the finished game is still there"); check(lambda: saved()[1] == [won, lost, 0, 0, 0, 0, 0, 0, 0], "and is not counted a second time")
 t = time.time(); check(lambda: find("한 판 더") is not None, "another game is offered"); tap(find("한 판 더")); check(log.wait("new", 5, t) == ["new", "0"], "another game"); check(stones(0, 0), "on an empty board")
+# (A new game is written down with the count as the app has it by now: a game counted again on opening would show here.)
+check(lambda: saved() == ((0, []), [won, lost, 0, 0, 0, 0, 0, 0, 0]), "the new game is written down, and the finished one still counted once")
 
 # Other shapes of screen: opened anew in each, the board is whole on the screen and square, and a touch on its middle points there.
 def whole(what, wide, high):

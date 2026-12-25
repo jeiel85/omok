@@ -87,6 +87,11 @@ class CoreTest {
             // The board it thought on is as it was.
             assertEquals(9, both.moves.size); assertEquals(9, both.cells.count { it != EMPTY })
         }
+        // Also where there is no five to make or stop, and the hard one tries places on the board itself: stone for stone as before.
+        for (level in LEVELS.indices) for (seed in 1..10) {
+            val quiet = game(listOf(p(6, 6), p(5, 5), p(7, 5)), listOf(p(6, 7), p(4, 4))); val before = quiet.cells.copyOf(); val moves = quiet.moves.toList()
+            val place = think(quiet, level, Random(seed)); assertArrayEquals("level $level", before, quiet.cells); assertEquals(moves, quiet.moves); assertEquals(EMPTY, quiet.cells[place])
+        }
     }
 
     @Test fun `the middle and the hard one stop three free at both ends, and make four of their own three`() {
@@ -96,6 +101,11 @@ class CoreTest {
             val make = game(listOf(p(0, 0), p(12, 0), p(0, 12), p(12, 12)), listOf(p(5, 6), p(6, 6), p(7, 6)))
             // (Black's four stones are in the corners, with nothing to stop: it is white's turn, with its three in the middle.)
             assertEquals(WHITE, make.turn); assertTrue("level $level", think(make, level, Random(seed)) in listOf(p(4, 6), p(8, 6)))
+        }
+        // The hard one, with a three shut at one end of its own and the other's three free at both: it stops the three rather than spend its four.
+        for (seed in 1..20) {
+            val spend = game(listOf(p(5, 3), p(6, 3), p(7, 3), p(2, 8)), listOf(p(4, 8), p(5, 8), p(3, 8)))
+            assertEquals(WHITE, spend.turn); assertTrue("seed $seed", think(spend, HARD, Random(seed)) in listOf(p(4, 3), p(8, 3), p(3, 3), p(9, 3)))
         }
         // The first stone goes in the middle; the answer to it is beside it.
         assertEquals(p(6, 6), think(Board(), NORMAL, Random(1)))

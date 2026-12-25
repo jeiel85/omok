@@ -144,7 +144,9 @@ fun think(board: Board, level: Int, rng: Random): Int {
         cells[near[i]] = me
         val after = around(cells); val threat = after.maxOfOrNull { worth(cells, it, you) } ?: 0; val next = after.maxOfOrNull { worth(cells, it, me) } ?: 0
         cells[near[i]] = EMPTY
-        val v = value[i] - threat / 2 + next / 4
+        // (What it could make next counts no higher than a four free at both ends: a five to come is one stone the other simply stops,
+        // and counted in full it would have every four played at once, ahead of stopping the other's three.)
+        val v = value[i] - threat / 2 + min(next, OPEN_FOUR) / 4
         if (v > best) { best = v; picks.clear() }; if (v == best) picks += near[i]
     }
     return picks[rng.nextInt(picks.size)]
