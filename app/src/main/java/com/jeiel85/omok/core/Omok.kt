@@ -164,5 +164,8 @@ class Tally(saved: String = "") {
     /** Writes a finished game down: 1 won, 2 lost, 0 drawn (the winner's colour, the player being black). */
     fun note(level: Int, winner: Int) { when (winner) { BLACK -> won[level]++; WHITE -> lost[level]++; else -> drawn[level]++ } }
 
+    /** Forgets everything. */
+    fun wipe() { won.fill(0); lost.fill(0); drawn.fill(0) }
+
     val log get() = "1;" + LEVELS.indices.joinToString(";") { "${won[it]};${lost[it]};${drawn[it]}" }
 }

@@ -38,6 +38,23 @@ class Lay(val size: Size) {
     }
 }
 
+/** A stone about a point, for a board whose lines are `s` apart; `lift` (1 to 0) is how far over the board it still is. */
+fun DrawScope.stone(about: Offset, s: Float, colour: Int, alpha: Float = 1f, lift: Float = 0f) {
+    val at = about - Offset(0f, lift * s * .5f); val r = s * .46f * (1f + lift * .12f)
+    drawCircle(Color(0x66000000), r, at + Offset(s * .05f, s * (.07f + lift * .3f)), alpha = alpha * (1f - lift * .5f))
+    if (colour == BLACK) drawCircle(Brush.radialGradient(listOf(Color(0xFF6A6A70), Color(0xFF1B1B1F), Color(0xFF09090B)), at + Offset(-r * .35f, -r * .4f), r * 1.5f), r, at, alpha = alpha)
+    else { drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFF1EDE4), Color(0xFFC9C3B6)), at + Offset(-r * .35f, -r * .4f), r * 1.6f), r, at, alpha = alpha); drawCircle(Color(0x33000000), r, at, alpha = alpha, style = Stroke(s * .025f)) }
+}
+
+/** A plank of the board's wood, filling its space: the ground of a button on the title. `dark` is for one held down. */
+fun DrawScope.plank(seed: Int, round: Float, dark: Boolean = false) {
+    val r = androidx.compose.ui.geometry.CornerRadius(round); val deep = size.height * .09f; val top = if (dark) deep * .6f else 0f; val face = Size(size.width, size.height - deep)
+    drawRoundRect(Color(0xFF8E6326), Offset(0f, deep), face, r)
+    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFEFC67A), WOOD), top, top + face.height), Offset(0f, top), face, r)
+    for (n in 0 until 6) { val y = top + face.height * (n + .2f + .6f * chance(seed, n)) / 6f; drawLine(GRAIN.copy(alpha = .5f + .35f * chance(seed, n + 20)), Offset(round * .7f, y), Offset(size.width - round * .7f, y + (chance(seed, n + 40) - .5f) * face.height * .07f), face.height * .022f) }
+    drawRoundRect(Color(0xFFB98A3E), Offset(0f, top), face, r, style = Stroke(face.height * .03f))
+}
+
 /**
  * The board with its stones. `chosen` is a place the player has pointed at and not yet played (a faint stone), or -1; `shown` is how many of the moves are drawn
  * as far as `settled` (0–1) for the last of them, so that a stone comes down rather than appears.
@@ -55,12 +72,7 @@ fun DrawScope.board(b: Board, chosen: Int, settled: Float) {
     }
     for ((c, r) in listOf(3 to 3, 9 to 3, 6 to 6, 3 to 9, 9 to 9)) drawCircle(LINE, s * .11f, Offset(lay.x(c), lay.y(r)))
 
-    fun stone(place: Int, colour: Int, alpha: Float = 1f, lift: Float = 0f) {
-        val at = Offset(lay.x(place % N), lay.y(place / N) - lift * s * .5f); val r = s * .46f * (1f + lift * .12f)
-        drawCircle(Color(0x66000000), r, at + Offset(s * .05f, s * (.07f + lift * .3f)), alpha = alpha * (1f - lift * .5f))
-        if (colour == BLACK) drawCircle(Brush.radialGradient(listOf(Color(0xFF6A6A70), Color(0xFF1B1B1F), Color(0xFF09090B)), at + Offset(-r * .35f, -r * .4f), r * 1.5f), r, at, alpha = alpha)
-        else { drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFF1EDE4), Color(0xFFC9C3B6)), at + Offset(-r * .35f, -r * .4f), r * 1.6f), r, at, alpha = alpha); drawCircle(Color(0x33000000), r, at, alpha = alpha, style = Stroke(s * .025f)) }
-    }
+    fun stone(place: Int, colour: Int, alpha: Float = 1f, lift: Float = 0f) = stone(Offset(lay.x(place % N), lay.y(place / N)), s, colour, alpha, lift)
     val last = b.moves.lastOrNull() ?: -1
     for (place in b.cells.indices) if (b.cells[place] != EMPTY) stone(place, b.cells[place], lift = if (place == last) 1f - settled else 0f)
     // The last stone has a mark on it; the five that won have rings.

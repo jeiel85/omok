@@ -138,4 +138,16 @@ class CoreTest {
         assertEquals(t.log, Tally(t.log).log); assertEquals(2, Tally(t.log).won[NORMAL]); assertEquals(1, Tally(t.log).drawn[HARD])
         for (wrong in listOf("", "2;0;1;0;2;1;0;0;0;1", "1;0;1;0;2;1;0;0;0", "1;0;1;0;2;1;0;0;0;1;0", "1;0;x;0;2;1;0;0;0;1", "1;0;-1;0;2;1;0;0;0;1", "1;0;100000;0;2;1;0;0;0;1")) assertEquals(wrong, "1;0;0;0;0;0;0;0;0;0", Tally(wrong).log)
     }
+
+    @Test fun `a full-screen ad comes only after two games, and not again for a while`() {
+        val b = Breaks(first = 2, apart = 150)
+        assertFalse("not when the game is opened", b.due(0)); b.finished(); assertFalse("not after the first game", b.due(60))
+        b.finished(); assertTrue("after the second", b.due(120)); assertTrue("asking does not use it up", b.due(121))
+        b.shown(121); assertFalse(b.due(122)); b.finished(); assertFalse("not sooner than two and a half minutes after the last", b.due(270)); assertTrue(b.due(271))
+        assertTrue("games count, not asking", Breaks(1, 0).also { it.finished() }.due(0)); assertFalse(Breaks(1, 0).due(999))
+    }
+
+    @Test fun `the tally can be wiped`() {
+        val t = Tally("1;3;1;0;3;4;1;0;2;0"); assertEquals(4, t.lost[NORMAL]); t.wipe(); assertEquals("1;0;0;0;0;0;0;0;0;0", t.log); t.note(HARD, BLACK); assertEquals("1;0;0;0;0;0;0;1;0;0", t.log)
+    }
 }
