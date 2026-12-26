@@ -80,13 +80,16 @@ class Log:
             self.take(.3); hit = next((" ".join(w) for w in self.side[since:] if any(" ".join(w).startswith(x) for x in words.split("|"))), None)
             if hit is not None or time.time() >= end: return hit
 
+def lying():
+    """Whether the emulator's screen lies on its side now; None if it does not say."""
+    m = re.search(r"mCurrentRotation=(?:ROTATION_)?(\d+)", sh("dumpsys window displays")); return None if m is None else int(m[1]) in (1, 90)
 def turn(way):
     """Turns the emulator (1: on its side, 0: upright). Now and then it takes no notice: then it is asked again, and that is said."""
     for k in range(6):
         sh(f"settings put system accelerometer_rotation 0; settings put system user_rotation {way}; wm user-rotation lock {way} 2>/dev/null || true"); end = time.time() + 8
         while time.time() < end:
-            m = re.search(r"mCurrentRotation=(?:ROTATION_)?(\d+)", sh("dumpsys window displays")); time.sleep(1)
-            if m and (int(m[1]) in (1, 90)) == (way == 1): return
+            r = lying(); time.sleep(1)
+            if r is not None and r == (way == 1): return
         print("the emulator was asked again to turn", flush=True)
 def screen(tries=4):
     xml = sh("uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; cat /data/local/tmp/u.xml 2>/dev/null; rm -f /data/local/tmp/u.xml")
@@ -251,10 +254,12 @@ def whole(what, wide, high):
     t = time.time(); tap(at(mid)); check(log.wait("choose", 4, t) == ["choose", str(mid)], f"{what}: a touch on the middle points at the middle"); check(lambda: named("두기"), f"{what}: the button is there")
 def menu(what, wide, high):
     """The title in this shape of screen: its name and its menu are all on the screen, and nothing lies on anything else. (Turned on its side, the game first comes up upright: what counts is how it lies once it is still.)"""
-    opened(what); end = time.time() + 25; ok = False
+    opened(what); end = time.time() + 25; ok = False; turned = 0
     while not ok and time.time() < end:
         t = title(); b = list(t.values()) if t else []
         ok = bool(b) and all(0 <= x0 < x1 <= wide and 0 <= y0 < y1 <= high for x0, y0, x1, y1 in b) and not any(p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3] for k, p in enumerate(b) for q in b[k + 1:])
+        # (Going home and opening the game has now and then left the emulator itself upright again. It is then turned once more; the game is measured by the same rule.)
+        if not ok and wide > high and turned < 3 and lying() is False: print("the emulator had gone back upright", flush=True); turned += 1; turn(1); end = time.time() + 25
         if not ok: time.sleep(1)
     check(ok, f"{what}: the title's name and its menu are all on the screen, and none of it lies on another part ({t})"); time.sleep(1); shot(what.replace(" ", "-") + "-title")
 def the_shapes():
