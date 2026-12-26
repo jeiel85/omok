@@ -46,6 +46,18 @@ fun DrawScope.stone(about: Offset, s: Float, colour: Int, alpha: Float = 1f, lif
     else { drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFF1EDE4), Color(0xFFC9C3B6)), at + Offset(-r * .35f, -r * .4f), r * 1.6f), r, at, alpha = alpha); drawCircle(Color(0x33000000), r, at, alpha = alpha, style = Stroke(s * .025f)) }
 }
 
+/** A bowl of stones of one colour, seen from above, filling its space. */
+fun DrawScope.bowl(colour: Int) {
+    val r = min(size.width, size.height) / 2 * .94f; val at = center
+    drawCircle(Color(0x55000000), r, at + Offset(r * .05f, r * .1f))
+    drawCircle(Brush.radialGradient(listOf(Color(0xFFA9683A), Color(0xFF8A4F2A), Color(0xFF5E3319)), at - Offset(r * .3f, r * .35f), r * 1.7f), r, at)
+    drawCircle(Color(0xFFC58A55), r * .9f, at, style = Stroke(r * .05f)); drawCircle(Color(0xFF3A1E10), r * .8f, at)
+    // The stones lie as they fell: a ring of them, and some on top.
+    val s = r * .56f
+    for (n in 0 until 9) { val a = n * .698f + .2f * chance(n, colour); val far = r * (.44f + .1f * chance(n, colour + 7)); stone(at + Offset(kotlin.math.cos(a) * far, kotlin.math.sin(a) * far), s, colour) }
+    for ((x, y) in listOf(-.16f to -.12f, .2f to -.04f, 0f to .2f)) stone(at + Offset(r * x, r * y), s, colour)
+}
+
 /** A plank of the board's wood, filling its space: the ground of a button on the title. `dark` is for one held down. */
 fun DrawScope.plank(seed: Int, round: Float, dark: Boolean = false) {
     val r = androidx.compose.ui.geometry.CornerRadius(round); val deep = size.height * .09f; val top = if (dark) deep * .6f else 0f; val face = Size(size.width, size.height - deep)

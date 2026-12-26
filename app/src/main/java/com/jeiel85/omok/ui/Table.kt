@@ -21,12 +21,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -111,7 +114,7 @@ fun Table(tally: Tally, sound: Sounds, soundOn: Boolean, setSound: () -> Unit, s
     // Back stops the game for a moment; from a finished one it goes to the title.
     BackHandler(sheet != "" || leave != null) { when { sheet != "" -> sheet = ""; over -> ads.between { out() }; else -> sheet = "pause" } }
 
-    Column(Modifier.fillMaxSize().background(TABLE).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(CLOTH, radius = size.maxDimension * .62f)) }.safeDrawingPadding()) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val narrow = maxWidth < 400.dp
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -124,12 +127,20 @@ fun Table(tally: Tally, sound: Sounds, soundOn: Boolean, setSound: () -> Unit, s
             }
         }
         val black = b.cells.count { it == BLACK }; val white = b.cells.count { it == WHITE }
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        // The two who play sit over and under the board, or on its two sides, where there is room for them beside it.
+        val wide = maxWidth > maxHeight; val room = if (wide) (maxWidth - maxHeight) / 2 else (maxHeight - maxWidth) / 2
+        if (room >= (if (wide) 190.dp else 76.dp)) {
+            Seat(WHITE, "컴퓨터", if (over) (if (b.winner == WHITE) "이김" else "") else if (thinking) "두는 중" else "", false, Modifier.align(if (wide) Alignment.CenterStart else Alignment.TopStart).then(if (wide) Modifier.width(room) else Modifier.height(room)))
+            Seat(BLACK, "나", if (over) (if (b.winner == BLACK) "이김" else "") else if (thinking) "" else "내 차례", true, Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomEnd).then(if (wide) Modifier.width(room) else Modifier.height(room)))
+        }
         Canvas(
-            Modifier.fillMaxWidth().weight(1f).padding(horizontal = 8.dp, vertical = 4.dp)
+            Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 4.dp)
                 .then(if (tell == null) Modifier else Modifier.onGloballyPositioned { c -> c.boundsInWindow().let { r -> Lay(r.size).let { tell("board ${(r.left + it.x(0)).toInt()} ${(r.top + it.y(0)).toInt()} ${(r.left + it.x(N - 1)).toInt()} ${(r.top + it.y(N - 1)).toInt()}") } } })
                 .semantics { contentDescription = "오목판. 검은 돌 ${black}개, 흰 돌 ${white}개" }
                 .pointerInput(Unit) { detectTapGestures { at -> point(Lay(size.toSize()).place(at)) } },
         ) { beat.let { board(board, chosen, settled.value) } }
+        }
         Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 when {
@@ -175,6 +186,24 @@ fun Table(tally: Tally, sound: Sounds, soundOn: Boolean, setSound: () -> Unit, s
         Text(RULES, fontSize = 15.sp, lineHeight = 22.sp, color = INK)
         TextButton({ sheet = "" }, Modifier.padding(top = 6.dp).heightIn(min = 48.dp)) { Text("닫기", fontSize = 15.sp, color = INK) }
     }
+}
+
+/** The cloth the board stands on: a little lighter in the middle. */
+private val CLOTH = listOf(Color(0xFF43544A), TABLE, Color(0xFF242E28))
+
+/** One of the two who play: a bowl of their stones, their name, and what they are at just now ([now], nothing while the other plays). The words under the board tell a screen reader the same. */
+@Composable
+private fun Seat(colour: Int, name: String, now: String, mine: Boolean, modifier: Modifier) = Row(modifier.clearAndSetSemantics { }.padding(horizontal = 20.dp), Arrangement.spacedBy(12.dp, if (mine) Alignment.End else Alignment.Start), Alignment.CenterVertically) {
+    val words: @Composable () -> Unit = {
+        Column(horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+            Text(name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = CREAM, maxLines = 1, softWrap = false)
+            Text(if (colour == BLACK) "검은 돌" else "흰 돌", fontSize = 13.sp, color = CREAM.copy(alpha = .75f), maxLines = 1, softWrap = false)
+        }
+    }
+    val sign: @Composable () -> Unit = { if (now != "") Text(now, Modifier.clip(RoundedCornerShape(12.dp)).background(GOLD).padding(horizontal = 11.dp, vertical = 5.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = INK, maxLines = 1, softWrap = false) }
+    if (mine) { sign(); words() }
+    Canvas(Modifier.size(60.dp)) { bowl(colour) }
+    if (!mine) { words(); sign() }
 }
 
 @Composable

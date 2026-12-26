@@ -80,6 +80,14 @@ class Log:
             self.take(.3); hit = next((" ".join(w) for w in self.side[since:] if any(" ".join(w).startswith(x) for x in words.split("|"))), None)
             if hit is not None or time.time() >= end: return hit
 
+def turn(way):
+    """Turns the emulator (1: on its side, 0: upright). Now and then it takes no notice: then it is asked again, and that is said."""
+    for k in range(6):
+        sh(f"settings put system accelerometer_rotation 0; settings put system user_rotation {way}; wm user-rotation lock {way} 2>/dev/null || true"); end = time.time() + 8
+        while time.time() < end:
+            m = re.search(r"mCurrentRotation=(?:ROTATION_)?(\d+)", sh("dumpsys window displays")); time.sleep(1)
+            if m and (int(m[1]) in (1, 90)) == (way == 1): return
+        print("the emulator was asked again to turn", flush=True)
 def screen(tries=4):
     xml = sh("uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; cat /data/local/tmp/u.xml 2>/dev/null; rm -f /data/local/tmp/u.xml")
     # Another app of the emulator that hangs puts its dialog over the table: it is told to wait. A screen that could not be read is read again.
@@ -254,8 +262,8 @@ def the_shapes():
     start(); log.take(); t = time.time(); tap(at(0)); tap(at(0)); check(stones(1, 1), "a stone each, for the title to go on with", 12)
     def both(what, wide, high): menu(what, wide, high); whole(what, wide, high)
     sh("wm size 720x1280; wm density 320"); time.sleep(2); both("a small phone", 720, 1280)
-    sh("wm size reset; wm density reset; settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(12); both("on its side", HIGH, WIDE)
-    sh("settings put system user_rotation 0"); time.sleep(3); sh("settings put system font_scale 1.3"); time.sleep(9); both("large letters", WIDE, HIGH)
+    sh("wm size reset; wm density reset"); time.sleep(3); start(); turn(1); time.sleep(12); both("on its side", HIGH, WIDE)
+    turn(0); time.sleep(3); sh("settings put system font_scale 1.3"); time.sleep(9); both("large letters", WIDE, HIGH)
     sh("settings put system font_scale 1.0"); time.sleep(1)
 
 CLOSED = ("이 기기에서는 Play 결제를 쓸 수 없어요.", "아직 판매를 시작하지 않았어요.", "Play 스토어에 닿지 못했어요.")
