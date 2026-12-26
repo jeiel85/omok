@@ -78,7 +78,7 @@ fun Title(going: Int, sound: Sounds, ads: Ads, frozen: Boolean = false, start: (
 
 /** The game's name: a letter on a black stone, a letter on a white one, put down one after the other with the sound a stone makes. */
 @Composable
-private fun Name(side: Dp, sound: Sounds, frozen: Boolean) {
+internal fun Name(side: Dp, sound: Sounds, frozen: Boolean) {
     val letter = with(LocalDensity.current) { (side * .5f).toSp() }
     Row(Modifier.clearAndSetSemantics { contentDescription = "오목"; heading() }, horizontalArrangement = Arrangement.spacedBy(side * .04f)) {
         for ((i, c) in "오목".withIndex()) {

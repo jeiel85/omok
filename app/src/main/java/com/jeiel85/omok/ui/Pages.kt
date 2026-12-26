@@ -1,5 +1,7 @@
 package com.jeiel85.omok.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -32,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import com.jeiel85.omok.core.BLACK
 import com.jeiel85.omok.core.LEVELS
 import com.jeiel85.omok.core.WHITE
@@ -39,6 +43,7 @@ import com.jeiel85.omok.shop.Offer
 import com.jeiel85.omok.shop.Shop
 import com.jeiel85.omok.shop.Why
 
+private const val POLICY = "https://jeiel85.github.io/omok/privacy.html"
 private val FAINT = Color(0xFF6B5A48)
 private val ABOUT = listOf("눈앞의 다섯은 막지만, 다른 것은 자주 못 보고 지나쳐요", "가장 좋아 보이는 자리에 둬요", "둔 뒤에 내가 무엇을 할 수 있는지까지 봐요")
 
@@ -171,12 +176,20 @@ fun Settings(taste: Taste, shop: Shop, scores: List<Score>, version: String, buy
         // (Asked again, Play also finds a purchase that was made on another device.)
         if (offer != Offer.Owned) TextButton({ shop.ask() }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) { Text("구매 복원", fontSize = 15.sp, color = INK) }
     }
-    Text("버전 $version", Modifier.padding(top = 18.dp).fillMaxWidth(), fontSize = 13.sp, color = CREAM.copy(alpha = .8f), textAlign = TextAlign.Center)
+    Policy()
+    Text("버전 $version", Modifier.fillMaxWidth(), fontSize = 13.sp, color = CREAM.copy(alpha = .8f), textAlign = TextAlign.Center)
 
     if (asking) AlertDialog(
         onDismissRequest = { asking = false }, title = { Text("전적을 지울까요?") }, text = { Text("세 수준의 승패가 모두 0이 돼요.") },
         confirmButton = { TextButton({ asking = false; wipe() }) { Text("지우기", color = RED) } }, dismissButton = { TextButton({ asking = false }) { Text("닫기", color = INK) } }, containerColor = PANEL,
     )
+}
+/** The way to the privacy policy, which is a page on the web. Where nothing can open it, its address is written out to be read. */
+@Composable
+private fun Policy() {
+    val context = LocalContext.current; var bare by remember { mutableStateOf(false) }
+    TextButton({ try { context.startActivity(Intent(Intent.ACTION_VIEW, POLICY.toUri())) } catch (_: ActivityNotFoundException) { bare = true } }, Modifier.padding(top = 14.dp).fillMaxWidth().heightIn(min = 48.dp)) { Text("개인정보처리방침", fontSize = 15.sp, color = CREAM) }
+    if (bare) Text(POLICY, Modifier.padding(bottom = 10.dp).fillMaxWidth(), fontSize = 14.sp, color = CREAM, textAlign = TextAlign.Center)
 }
 @Composable
 private fun Toggle(name: String, note: String?, on: Boolean, set: (Boolean) -> Unit) = Row(

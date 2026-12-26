@@ -1,20 +1,27 @@
 package com.jeiel85.omok.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.jeiel85.omok.R
 import com.jeiel85.omok.core.*
 import com.jeiel85.omok.shop.Ads
 import com.jeiel85.omok.shop.NoAds
@@ -24,11 +31,13 @@ import com.jeiel85.omok.shop.Why
 import kotlin.random.Random
 
 /** The screens as pictures, for looking at them without a device: `android preview render` draws each of these. Nothing sounds and nothing moves by itself in any of them. */
+/** No sound: the previews are looked at only. */
+private object Hush : Sounds { override fun stone(mine: Boolean) {}; override fun back() {}; override fun end(won: Boolean, lost: Boolean) {} }
+
 @Composable
 private fun Screen(game: String = "", tally: String = "", open: String = "", chose: Int = -1, ended: Boolean = false, looking: Boolean = false) {
-    val sound = remember { object : Sounds { override fun stone(mine: Boolean) {}; override fun back() {}; override fun end(won: Boolean, lost: Boolean) {} } }
     MaterialTheme(lightColorScheme(primary = INK, onPrimary = CREAM, surface = PANEL, onSurface = INK)) {
-        Table(remember { Tally(tally) }, sound, true, {}, {}, start = game, open = open, chose = chose, ended = ended, looking = looking, frozen = true, leave = {})
+        Table(remember { Tally(tally) }, Hush, true, {}, {}, start = game, open = open, chose = chose, ended = ended, looking = looking, frozen = true, leave = {})
     }
 }
 
@@ -58,7 +67,6 @@ private fun free(game: String) = Board(game.substringAfter('|')).let { b -> arou
 /** The screens around the table. A shop that says what it is told to, and where the ad would be a grey band (or no ads at all): neither can be had where the pictures are drawn. */
 @Composable
 private fun Shell(page: String = "", first: Screen = Screen.Title, tally: String = "", game: String = "", offer: Offer = Offer.Closed(Why.NotOnSale), band: Boolean = false) {
-    val sound = remember { object : Sounds { override fun stone(mine: Boolean) {}; override fun back() {}; override fun end(won: Boolean, lost: Boolean) {} } }
     val shop = remember { object : Shop { override val offer = offer; override fun buy(activity: android.app.Activity) {}; override fun ask() {} } }
     val ads = remember { if (!band) NoAds else object : Ads {
         override val on = true
@@ -66,7 +74,7 @@ private fun Shell(page: String = "", first: Screen = Screen.Title, tally: String
         override fun finished() {}; override fun between(then: () -> Unit) = then()
     } }
     MaterialTheme(lightColorScheme(primary = INK, onPrimary = CREAM, surface = PANEL, onSurface = INK)) {
-        App(remember { Tally(tally) }, game, sound, remember { Taste(true, true, false) { _, _ -> } }, shop, ads, {}, {}, "0.2.0", first = first, page = page, frozen = true)
+        App(remember { Tally(tally) }, game, Hush, remember { Taste(true, true, false) { _, _ -> } }, shop, ads, {}, {}, "0.2.1", first = first, page = page, frozen = true)
     }
 }
 private const val PLAYED = "1;3;1;0;3;4;1;0;2;0"
@@ -81,3 +89,17 @@ private const val PLAYED = "1;3;1;0;3;4;1;0;2;0"
 @Preview(widthDp = 411, heightDp = 1000) @Composable fun Setting() = Shell("settings", tally = PLAYED)
 @Preview(widthDp = 411, heightDp = 1000) @Composable fun SettingSale() = Shell("settings", offer = Offer.Open("₩2,500"))
 @Preview(widthDp = 411, heightDp = 914) @Composable fun Credit() = Shell("credits")
+
+// ---------------------------------------------------------------- the pictures of the store page (tools/store.sh)
+
+private const val PHONE = "spec:width=1080px,height=1920px,dpi=420"
+private const val COVER = "spec:width=1024px,height=500px,dpi=160"
+/** The wide picture at the head of the store page: the title's board, and the name beside it. */
+@Preview(device = COVER) @Composable fun StoreCover() {
+    Box(Modifier.fillMaxSize()) { Image(ImageBitmap.imageResource(R.drawable.title), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -.62f)); Box(Modifier.align(BiasAlignment(0f, .86f))) { Name(200.dp, Hush, true) } }
+}
+@Preview(device = PHONE) @Composable fun Store1() = Shell()
+@Preview(device = PHONE) @Composable fun Store2() = Shell("level", tally = PLAYED)
+@Preview(device = PHONE) @Composable fun Store3() = Middle()
+@Preview(device = PHONE) @Composable fun Store4() = Screen(ending(HARD, EASY, BLACK, 1, EASY), tally = "1;3;0;0;3;4;0;0;1;0", ended = true, looking = true)
+@Preview(device = PHONE) @Composable fun Store5() = Shell("how")
