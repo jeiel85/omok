@@ -192,6 +192,7 @@ def play_out(what, level=0):
     check(over is not None and asked, f"{what}: the game came to an end: {over}")
     return cells, order, over, [int(x[2]) for a, x in log.all if a >= t0 and x[0] == "put"][-1]
 
+sh("settings put secure immersive_mode_confirmations confirmed")  # the system's note about full screens would lie over the ad
 adb("install", "-r", DEBUG); log = Log(); WIDE, HIGH = (int(v) for v in re.search(r"(\d+)x(\d+)", sh("wm size")).groups())
 mid = 6 * N + 6
 def the_game():
@@ -307,7 +308,7 @@ def the_ads():
             if log.heard("ads between closed", 1, mark): break
             sh("input keyevent 4"); time.sleep(3)
             if log.heard("ads between closed", 1, mark): break
-            p = next((middle(b) for w, b in nodes(screen()) if "close" in w.lower() or "닫기" in w), None)
+            p = next((middle(b) for w, b in nodes(screen()) if "close" in w.lower() or "닫기" in w or w == "Got it"), None)
             if p: tap(p, 2)
         check(log.heard("ads between closed", 5, mark) is not None, "the ad can be closed")
     check(log.wait("new", 15, t) == ["new", "0"], "and the new game begins"); check(stones(0, 0), "on an empty board", 20); check(front(), "the game is in front again")
