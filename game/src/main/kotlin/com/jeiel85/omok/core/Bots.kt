@@ -28,7 +28,7 @@ fun play(bot: Bot, seed: Int, most: Int = 33, pool: List<Stone> = Stone.known): 
         when (run.phase) {
             Phase.MINE -> { val (s, at) = choose(bot, run, rng); check(run.place(s, at)) { "$bot cannot put ${run.hand} at $at" }; moves++ }
             Phase.THEIRS -> run.answer()
-            Phase.WON -> { each += moves - had; had = moves; val o = run.offers(); if (bot == Bot.SKILLED && run.life < run.most / 2) run.tea() else if (bot == Bot.SKILLED && run.stage % 3 == 2) run.drop() else run.add(o.random(rng)); run.next() }
+            Phase.WON -> { each += moves - had; had = moves; val o = run.offers(); if (bot == Bot.SKILLED && run.life < run.most / 2) run.drink() else if (bot == Bot.SKILLED && run.stage % 3 == 2) run.drop() else run.add(o.random(rng)); run.next() }
             Phase.LOST -> Unit
         }
         for (e in run.events) if (e is Event.Struck) { if (e.side == ME) hits++ else hurt++ }; run.events.clear()

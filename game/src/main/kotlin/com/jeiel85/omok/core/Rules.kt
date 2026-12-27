@@ -24,7 +24,8 @@ object Rules {
     const val THREE = 1
     const val FOUR = 2
     const val SPIRIT = 6
-    fun coins(beaten: Int, dealt: Int) = beaten * 8 + dealt / 6
+    /** What a climb brings for the climbs to come. */
+    fun coins(beaten: Int, dealt: Int, book: Int) = ((beaten * 7 + dealt / 6) * (1 + .2f * book)).toInt()
 }
 
 /** What a stone can do. */

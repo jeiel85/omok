@@ -4,4 +4,4 @@ dependencyResolutionManagement {
   repositories { google(); mavenCentral() }
 }
 rootProject.name = "omok"
-include(":game")
+include(":app", ":game", ":desktop")

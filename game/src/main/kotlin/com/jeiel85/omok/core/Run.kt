@@ -25,7 +25,7 @@ sealed class Event {
 }
 
 /** One climb: duels, one after another, with a pouch of stones that grows. Nothing here is drawn or heard: what happens is put into `events`. */
-class Run(val seed: Int, private val more: Int = 0, val pool: List<Stone> = Stone.known) {
+class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size), val pool: List<Stone> = Stone.known) {
     private var rng = Random(seed)
     var board = Board(); private set
     /** All my stones; those still to be drawn; the three to choose from. */
@@ -34,7 +34,8 @@ class Run(val seed: Int, private val more: Int = 0, val pool: List<Stone> = Ston
     val hand = ArrayList<Stone>()
     var phase = Phase.MINE; private set
     var life = 0; private set
-    val most get() = Rules.LIFE + more
+    private fun g(x: Gear) = gear[x.ordinal]
+    val most get() = Rules.LIFE + 3 * g(Gear.ROOT)
     var stage = 0; private set
     val foe get() = Foe.entries[stage % Foe.entries.size]
     val lap get() = stage / Foe.entries.size
@@ -57,8 +58,8 @@ class Run(val seed: Int, private val more: Int = 0, val pool: List<Stone> = Ston
     val events = ArrayList<Event>()
     val lost get() = phase == Phase.LOST
 
-    init { repeat(Rules.PLAIN) { pouch += Stone.PLAIN }; pouch += Stone.TWICE; pouch += Stone.BOMB; pouch += Stone.FIRE; life = most; meet() }
-    private fun meet() { board = Board(); turn = 0; streak = 0; spirit = 0; moves = Rules.MOVES; cloud = -1; eaten = false; last = -1; foeLife = foeMost; left.clear(); hand.clear(); repeat(Rules.HAND) { draw() }; phase = Phase.MINE; if (foe == Foe.SAGE) { put(N * N / 2, FOE, Stone.PLAIN) } }
+    init { repeat(Rules.PLAIN) { pouch += Stone.PLAIN }; pouch += Stone.TWICE; pouch += Stone.BOMB; pouch += Stone.FIRE; repeat(g(Gear.PACK)) { pouch += pool.random(rng) }; life = most; meet() }
+    private fun meet() { board = Board(); turn = 0; streak = 0; spirit = g(Gear.INCENSE); moves = Rules.MOVES; cloud = -1; eaten = false; last = -1; foeLife = foeMost; left.clear(); hand.clear(); repeat(Rules.HAND) { draw() }; phase = Phase.MINE; if (foe == Foe.SAGE) { put(N * N / 2, FOE, Stone.PLAIN) } }
     /** Straight to a certain duel (for tests and pictures). */
     fun skip(to: Int) { stage = to; meet(); events.clear() }
     private fun draw() { if (left.isEmpty()) { left += pouch; left.shuffle(rng); for (h in hand) left.remove(h) }; if (left.isEmpty()) hand += Stone.PLAIN else hand += left.removeAt(left.size - 1) }
@@ -88,7 +89,7 @@ class Run(val seed: Int, private val more: Int = 0, val pool: List<Stone> = Ston
     }
     private fun put(at: Int, who: Int, what: Stone) { board.put(at, who, what); last = at; events += Event.Put(at, who, what) }
     private fun gone(at: Int, how: Event.Gone.How) { events += Event.Gone(at, board.side[at], board.kind[at], how); board.take(at) }
-    private fun turn(at: Int, to: Int) { board.put(at, to, if (to == ME) Stone.PLAIN else Stone.PLAIN); events += Event.Turned(at, to) }
+    private fun turn(at: Int, to: Int) { board.put(at, to); events += Event.Turned(at, to) }
 
     /** Rows that are complete burst and hit; then it is seen whether somebody has fallen or the board is full. */
     private fun settle() {
@@ -138,10 +139,11 @@ class Run(val seed: Int, private val more: Int = 0, val pool: List<Stone> = Ston
     fun add(s: Stone) { pouch += s }
     val plain get() = pouch.count { it == Stone.PLAIN }
     fun drop(): Boolean = plain > 2 && pouch.remove(Stone.PLAIN)
-    fun tea() = heal(Rules.TEA)
-    fun next() { if (phase != Phase.WON) return; heal(Rules.REST); stage++; meet() }
+    val tea get() = Rules.TEA + 2 * g(Gear.GOURD)
+    fun drink() = heal(tea)
+    fun next() { if (phase != Phase.WON) return; heal(Rules.REST + g(Gear.MAT)); stage++; meet() }
     /** Up again, with half of one's life; the board is empty. */
     fun revive() { if (phase != Phase.LOST) return; life = most / 2; board = Board(); streak = 0; cloud = -1; moves = Rules.MOVES; phase = Phase.MINE }
 
-    fun copy(): Run { val c = Run(seed, more, pool); c.rng = Random(rng.nextInt()); c.board = board.copy(); c.pouch.clear(); c.pouch += pouch; c.left.clear(); c.left += left; c.hand.clear(); c.hand += hand; c.phase = phase; c.life = life; c.stage = stage; c.foeLife = foeLife; c.turn = turn; c.streak = streak; c.spirit = spirit; c.moves = moves; c.dealt = dealt; c.bestHit = bestHit; c.cloud = cloud; c.eaten = eaten; c.last = last; c.events.clear(); return c }
+    fun copy(): Run { val c = Run(seed, gear, pool); c.rng = Random(rng.nextInt()); c.board = board.copy(); c.pouch.clear(); c.pouch += pouch; c.left.clear(); c.left += left; c.hand.clear(); c.hand += hand; c.phase = phase; c.life = life; c.stage = stage; c.foeLife = foeLife; c.turn = turn; c.streak = streak; c.spirit = spirit; c.moves = moves; c.dealt = dealt; c.bestHit = bestHit; c.cloud = cloud; c.eaten = eaten; c.last = last; c.events.clear(); return c }
 }
