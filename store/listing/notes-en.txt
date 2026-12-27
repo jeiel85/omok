@@ -1,7 +1,1 @@
-The game has been rebuilt from the ground up.
-- Five in a row now bursts and flies at your opponent: Omok as a duel
-- Collect 11 stones with tricks and face 11 opponents with habits of their own
-- Buy gear and unlock new stones with coins
-- All new art, sound and music
-- Watch an ad to get back up
-Records and unfinished games of earlier versions are not carried over.
+Fixed some sound effects that stayed silent the first time they played after opening the app.
