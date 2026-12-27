@@ -181,8 +181,9 @@ class Table(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
     private fun stone(kind: Stone, side: Int, x: Float, y: Float, size: Float, flip: Float = 1f, glow: Float = 0f, alpha: Float = 1f) {
         if (side == LEAF) { kit.draw(kit.picture("leaf"), x, y, size * 1.12f, size * 1.12f, 0f, Color.WHITE, alpha); return }
         kit.draw(kit.soft, x + size * .05f, y - size * .10f, size * 1.25f, size * 1.25f, 0f, Ink.NIGHT, .55f * alpha)
+        if (glow > 0f) kit.draw(kit.disc, x, y, size * 1.22f, size * 1.22f, 0f, if (side == ME) Ink.GOLD else Ink.RED, glow * alpha)
         val name = if (side == FOE) "stoneW" else "stone${kind.ordinal}"; kit.draw(kit.picture(name), x, y, size * abs(flip).coerceAtLeast(.08f), size, 0f, Color.WHITE, alpha)
-        if (glow > 0f) { kit.draw(kit.soft, x, y, size * 2.1f, size * 2.1f, 0f, if (side == ME) Ink.GOLD else Ink.RED, .7f * glow * alpha); kit.draw(kit.disc, x, y, size * .96f, size * .96f, 0f, if (side == ME) Ink.GOLD else Ink.RED, .35f * glow * alpha) }
+        if (glow > 0f) { kit.draw(kit.soft, x, y, size * 2.1f, size * 2.1f, 0f, if (side == ME) Ink.GOLD else Ink.RED, .55f * glow * alpha) }
     }
     private fun board() {
         val p = kit.picture("board"); val c = bx + bw / 2; val m = by + bw / 2; kit.box(bx + .06f, by - .34f, bw, .5f, Ink.NIGHT, .5f); kit.box(bx, by - .22f, bw, .4f, Ink.BROWN); kit.draw(p, c, m, bw, bw)

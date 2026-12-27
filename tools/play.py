@@ -91,7 +91,7 @@ def game():
 
     press("게임 시작"); screen("PLAY NONE"); until("a duel", mine, 40); shot("play")
     sh("input keyevent 4"); screen("PLAY PAUSE"); shot("pause"); press("계속하기"); screen("PLAY NONE")
-    sh("input keyevent 3"); time.sleep(1.5); start(); screen("PLAY PAUSE", 15); press("계속하기"); screen("PLAY NONE"); say("pausing, leaving and coming back work")
+    sh("input keyevent 3"); time.sleep(1.5); start(); until("the game to be in front again", lambda: APP in sh("dumpsys window | grep mCurrentFocus", ok=False), 20); time.sleep(2.5); screen("PLAY PAUSE", 15); press("계속하기"); screen("PLAY NONE"); say("pausing, leaving and coming back work")
     # A stone goes where the finger was; on a stone there is no room for another; another of the hand can be chosen.
     touch(40); until("a stone in the middle", lambda: run()["board"][40] == "1" and mine(), 10); assert run()["stones"] == 1 and run()["moves"] in (1, 2), last("run"); was = last("run"); touch(40); time.sleep(1.5); assert last("run") == was, last("run")
     press("돌 3"); until("the third stone to be chosen", lambda: run()["slot"] == 2, 5); touch(41); until("a second stone", lambda: run()["stones"] >= 2, 10); say("choosing and putting down work")
