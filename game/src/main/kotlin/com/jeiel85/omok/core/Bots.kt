@@ -1,0 +1,38 @@
+package com.jeiel85.omok.core
+
+import kotlin.random.Random
+
+/** Plays by itself, to see how hard the climb is and whether thinking matters. */
+enum class Bot { /** Puts stones beside others. */ MASH, /** Builds its own row, sees the other's four mostly. */ CASUAL, /** Looks at what every stone in the hand does everywhere. */ SKILLED }
+
+class Played(val stage: Int, val moves: Int, val dealt: Int, val best: Int, /** Moves for each duel. */ val each: List<Int>, val hits: Int, val hurt: Int)
+
+private fun good(b: Board, at: Int, see: Boolean): Float { val own = b.worth(at, ME); val his = b.worth(at, FOE); return own * 1.1f + if (see) his.toFloat() else minOf(his, 200) * .5f }
+fun choose(bot: Bot, run: Run, rng: Random): Pair<Int, Int> {
+    val b = run.board; val near = b.near()
+    if (bot == Bot.MASH) return rng.nextInt(run.hand.size) to near.random(rng)
+    val see = rng.nextFloat() < if (bot == Bot.CASUAL) .75f else .98f
+    if (bot == Bot.CASUAL) { val at = near.maxBy { good(b, it, see) + rng.nextInt(60) }; return rng.nextInt(run.hand.size) to at }
+    var top = Float.NEGATIVE_INFINITY; var pick = 0 to near.first(); val places = near.sortedByDescending { good(b, it, true) }.take(9)
+    for (slot in run.hand.indices) { if (run.hand.indexOf(run.hand[slot]) < slot) continue
+        val here = if (run.hand[slot] == Stone.SHADOW) places + (0 until Board.N * Board.N).filter { b.side[it] == FOE } else places
+        for (at in here) { val c = run.copy(); if (!c.place(slot, at)) continue
+            val done = (run.foeLife - c.foeLife) * 900f; val nb = c.board; val e = nb.near(); val threat = e.maxOfOrNull { nb.worth(it, FOE) } ?: 0; val mine = e.map { nb.worth(it, ME) }.sortedDescending().take(2).sum()
+            val worth = done + mine * .5f - (if (threat >= Board.FIVE && c.phase == Phase.THEIRS) 60_000f else threat * .9f) + (if (c.phase == Phase.MINE) 500f else c.spirit * 60f) - (if (run.hand[slot] != Stone.PLAIN && done == 0f) 120f else 0f) + (if (c.phase == Phase.WON) 1e6f else 0f)
+            if (worth > top) { top = worth; pick = slot to at } } }
+    return pick
+}
+fun play(bot: Bot, seed: Int, most: Int = 33, pool: List<Stone> = Stone.known): Played {
+    val rng = Random(seed); val run = Run(seed, pool = pool); var moves = 0; val each = ArrayList<Int>(); var had = 0; var hits = 0; var hurt = 0
+    while (!run.lost && run.stage < most) {
+        when (run.phase) {
+            Phase.MINE -> { val (s, at) = choose(bot, run, rng); check(run.place(s, at)) { "$bot cannot put ${run.hand} at $at" }; moves++ }
+            Phase.THEIRS -> run.answer()
+            Phase.WON -> { each += moves - had; had = moves; val o = run.offers(); if (bot == Bot.SKILLED && run.life < run.most / 2) run.tea() else if (bot == Bot.SKILLED && run.stage % 3 == 2) run.drop() else run.add(o.random(rng)); run.next() }
+            Phase.LOST -> Unit
+        }
+        for (e in run.events) if (e is Event.Struck) { if (e.side == ME) hits++ else hurt++ }; run.events.clear()
+        check(moves < 5000) { "a duel without end: $bot seed $seed stage ${run.stage}" }
+    }
+    return Played(run.stage, moves, run.dealt, run.bestHit, each, hits, hurt)
+}
