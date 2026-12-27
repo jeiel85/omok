@@ -131,7 +131,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
     private val gifts get() = host.trade.free || host.trade.ready
 
     private fun controls() {
-        ui.round("멈춤", ui.w - .95f, ui.high - .75f, .5f, { show(Over.PAUSE) }) { x, y, r -> for (s in intArrayOf(-1, 1)) kit.box(x + s * r * .3f - r * .13f, y - r * .42f, r * .26f, r * .84f, Ink.PAPER) }
+        ui.round("멈춤", ui.w - .85f, ui.high - .45f, .46f, { show(Over.PAUSE) }) { x, y, r -> for (s in intArrayOf(-1, 1)) kit.box(x + s * r * .3f - r * .13f, y - r * .42f, r * .26f, r * .84f, Ink.PAPER) }
     }
 
     private fun logo() {
@@ -179,8 +179,8 @@ class Game(private val host: Host) : ApplicationAdapter() {
         ui.title("${Words.name(r.foe)}${tail(Words.name(r.foe))} 이겼어요", c, top - .6f, .8f, Ink.PAPER, within = w); ui.words(if (open) "주머니에 넣을 것 하나를 골라요" else chosen, c, top - 1.45f, .42f, Ink.GOLD, within = w)
         val high = top - 2.1f; val h = min(2.35f, (high - ui.low - 7.2f) / 3)
         for ((i, k) in offers.withIndex()) {
-            val y = high - h * (i + .5f); ui.panel(c, y, w, h - .2f, if (open) Ink.CREAM else Ink.ASH); ui.fit("stone${k.ordinal}", c - w / 2 + 1.3f, y, 1.65f, h - .6f); val x = c - w / 2 + 2.45f; ui.title(Words.name(k), x, y + h * .17f, .54f, Ink.DARK, Align.left); ui.words(Words.effect(k), x, y - h * .17f, .38f, Ink.BROWN, Align.left, within = w - 4.6f)
-            val have = r.pouch.count { it == k }; if (have > 0) ui.words("${have}개 있음", c + w / 2 - 2.45f, y + h * .17f, .34f, Ink.BLUE, Align.right)
+            val y = high - h * (i + .5f); ui.panel(c, y, w, h - .2f, if (open) Ink.CREAM else Ink.ASH); ui.fit("stone${k.ordinal}", c - w / 2 + 1.3f, y, 1.65f, h - .6f); val x = c - w / 2 + 2.45f; ui.title(Words.name(k), x, y + h * .13f, .54f, Ink.DARK, Align.left); ui.words(Words.effect(k), x, y - h * .19f, .38f, Ink.BROWN, Align.left, within = w - 4.9f)
+            val have = r.pouch.count { it == k }; if (have > 0) ui.words("${have}개 있음", c + w / 2 - 2.45f, y + h * .13f, .34f, Ink.BLUE, Align.right)
             if (open) ui.button("고르기 ${Words.name(k)}", "담기", c + w / 2 - 1.25f, y - .08f, 1.9f, 1.15f, Ink.RED) { r.add(k); took("${Words.name(k)}을 담았어요") }
         }
         val y1 = high - h * 3 - .75f; ui.button("차 마시기", "차 마시기", c - w / 4 + .03f, y1, w / 2 - .15f, 1.25f, Ink.GREEN, small = "체력 +${r.tea} (${r.life}/${r.most})", icon = "tea", on = open && r.life < r.most) { r.drink(); table!!.sip(); took("차를 마셨어요") }
@@ -224,7 +224,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
         val top = page("돌방"); ui.fit("coin", ui.w - 2.3f, top, .7f, .7f); ui.title("%,d".format(save.coins), ui.w - 1.85f, top, .5f, Ink.GOLD, Align.left, within = 1.6f); val c = ui.w / 2; val w = min(9.4f, ui.w - .5f)
         for ((n, s) in listOf("채비", "새 돌").withIndex()) ui.button(s, s, c + (n - .5f) * w / 2, top - 1.45f, w / 2 - .15f, 1f, if (page == n) Ink.RED else Ink.DARK) { page = n }
         fun row(y: Float, tall: Float, picture: String, name: String, what: String, level: Int, most: Int, cost: Int, word: String, buy: () -> Boolean) {
-            ui.panel(c, y, w, tall - .2f); ui.fit(picture, c - w / 2 + 1.2f, y, 1.5f, tall - .7f); val x = c - w / 2 + 2.2f; ui.title(name, x, y + tall * .24f, .5f, Ink.DARK, Align.left); ui.words(what, x, y - .04f, .37f, Ink.BROWN, Align.left, within = w - 4.8f)
+            ui.panel(c, y, w, tall - .2f); ui.fit(picture, c - w / 2 + 1.2f, y, 1.5f, tall - .7f); val x = c - w / 2 + 2.2f; ui.title(name, x, y + tall * .19f, .5f, Ink.DARK, Align.left); ui.words(what, x, y - .1f, .37f, Ink.BROWN, Align.left, within = w - 4.8f)
             for (i in 0 until most) kit.draw(kit.disc, x + .1f + i * .3f, y - tall * .26f, .2f, .2f, 0f, if (i < level) Ink.RED else Ink.ASH, if (i < level) 1f else .6f)
             if (level < most) ui.button("사기 $name", "$cost", c + w / 2 - 1.35f, y, 2.05f, 1.1f, if (save.coins >= cost) Ink.RED else Ink.ASH, icon = "coin") { if (buy()) { ears.sound("spirit", 1f, 1.2f); keep() } else ears.sound("turn", .5f, .7f) } else ui.title(word, c + w / 2 - 1.35f, y, .4f, Ink.BLUE)
         }

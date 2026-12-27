@@ -135,7 +135,8 @@ class Table(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
     }
 
     private fun lay() {
-        val head = 5.4f; val foot = 5.7f; bw = min(ui.w - .5f, ui.high - ui.low - head - foot); bx = (ui.w - bw) / 2; val rest = ui.high - ui.low - head - foot - bw; by = ui.low + foot + rest * .35f; s = bw / (n + .6f)
+        // On a short screen the opponent and the hand give up some room, so that the board stays large.
+        val tight = ((ui.w + 10.6f - ui.high + ui.low) / 1.9f).coerceIn(0f, 1f); val head = 5.4f - 1.1f * tight; val foot = 5.7f - .8f * tight; bw = min(ui.w - .5f, ui.high - ui.low - head - foot); bx = (ui.w - bw) / 2; val rest = ui.high - ui.low - head - foot - bw; by = ui.low + foot + rest * .35f; s = bw / (n + .6f)
     }
     fun step(dt: Float) {
         lay(); time += dt; intro = min(1f, intro + dt * 2.2f); if (stop > 0f) { stop -= dt; return }
@@ -158,7 +159,7 @@ class Table(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
         land(); face(); board(); hero(); fly(); bits.draw(); bits.words(ui.px); if (signFor > 0f) sign()
         if (flash > 0f) kit.box(0f, 0f, ui.w, ui.h, Ink.PAPER, flash * .3f)
     }
-    private fun land() { val p = kit.picture("land${min(3, run.stage % Foe.entries.size / 3)}"); val z = max(ui.w / p.regionWidth, ui.h / p.regionHeight); kit.draw(p, ui.w / 2, ui.h / 2, p.regionWidth * z, p.regionHeight * z); kit.batch.setColor(Ink.NIGHT.r, Ink.NIGHT.g, Ink.NIGHT.b, .82f); kit.batch.draw(kit.fade, 0f, by + .5f, ui.w, -by - .5f) }
+    private fun land() { val p = kit.picture("land${min(3, run.stage % Foe.entries.size / 3)}"); val z = max(ui.w / p.regionWidth, ui.h / p.regionHeight); kit.draw(p, ui.w / 2, ui.h / 2, p.regionWidth * z, p.regionHeight * z); kit.batch.setColor(Ink.NIGHT.r, Ink.NIGHT.g, Ink.NIGHT.b, .94f); kit.batch.draw(kit.fade, 0f, by + 3.6f, ui.w, -by - 3.6f) }
 
     private fun face() {
         val f = run.foe; val top = by + bw; val high = min(6.3f, ui.high - top + .7f); val p = kit.picture((if (ouch > 0f || falling) "foeh" else "foe") + f.ordinal); val z = high / p.regionHeight; val up = Interpolation.pow3Out.apply(intro); val bob = sin(time * 1.9f) * .05f
@@ -204,6 +205,8 @@ class Table(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
 
     private fun hero() {
         val p = kit.picture(if (hurt > 0f || run.lost) "heroh" else "hero"); val high = 3.9f; val z = high / p.regionHeight; val j = if (hurt > 0f) sin(hurt * 40f) * hurt * .3f else 0f; kit.draw(p, heroX() + j, by - 1f - high / 2 + sin(time * 2.1f) * .03f, p.regionWidth * z, high)
+        // The low table she leans on.
+        val edge = by - 4.8f; if (edge > 0) { kit.box(0f, 0f, ui.w, edge, TABLE); kit.box(0f, edge - .16f, ui.w, .16f, RIM) }
         val x = 3.05f; val w = ui.w - x - .25f; val y = by - 1.7f; val gap = w / 3; val on = !busy && run.phase == Phase.MINE
         for (i in run.hand.indices) { val k = run.hand[i]; val cx = x + gap * (i + .5f); val q = ui.spot("돌 ${i + 1}", cx - gap / 2, y - 1.4f, gap, 2.6f) { choose(i) }; val up = if (i == slot) .12f else 0f; if (i == slot) { kit.draw(kit.disc, cx, y + up, 2.2f, 2.2f, 0f, Ink.GOLD, if (on) 1f else .4f) }; stone(k, ME, cx, y + up, 1.94f * (1 - q * .06f), alpha = if (on || i == slot) 1f else .8f); ui.words(Words.name(k), cx, y - 1.28f, .39f, if (i == slot) Ink.GOLD else Ink.CREAM, within = gap - .1f) }
         ui.words(Words.effect(run.hand[slot]), x + .1f, y - 1.95f, .42f, Ink.PAPER, Align.left, within = w - .1f)
@@ -217,5 +220,5 @@ class Table(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
 
     /** Where the first place of the board is and how far apart they are, in parts of the screen (for tools/play.py). */
     val where get() = "%.4f,%.4f,%.4f,%.4f".format(java.util.Locale.ROOT, gx(0) / ui.w, 1 - gy(0) / ui.h, s / ui.w, s / ui.h)
-    private companion object { val SPIRIT: Color = Color.valueOf("5E9CD0"); val HEAL: Color = Color.valueOf("7FBF8E"); val GONE: Color = Color.valueOf("4A4038"); val CLOUD_DARK: Color = Color.valueOf("D8DCD8") }
+    private companion object { val SPIRIT: Color = Color.valueOf("5E9CD0"); val HEAL: Color = Color.valueOf("7FBF8E"); val GONE: Color = Color.valueOf("4A4038"); val TABLE: Color = Color.valueOf("2E2019"); val RIM: Color = Color.valueOf("7A4630"); val CLOUD_DARK: Color = Color.valueOf("D8DCD8") }
 }
