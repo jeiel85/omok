@@ -61,9 +61,10 @@ def put(well=True):
     if r["stones"] == 0 and well: q = 40
     was = last("run"); touch(q); until(f"a stone at {q}", lambda: last("run") != was, 10); until("it to be shown", lambda: mine() or over(), 40)
 def lose(then="LOST"):
-    """Puts stones where they are of no use until the climb is lost."""
+    """Puts stones where they are of no use until the climb is lost. (So many of them can still make a row by chance and win: then on to the next, who is stronger.)"""
     n = 0
     while run()["phase"] != "LOST":
+        if run()["phase"] == "WON": d = run()["duel"]; screen("PLAY PICK", 40); time.sleep(.6); press("다음 상대"); screen("PLAY NONE"); until("the next duel", lambda: run()["duel"] == d + 1 and mine(), 40); say(f"won by chance after {n} stones: on to duel {d + 2}")
         put(False); n += 1
         if n > 200: fail("a duel that does not end")
     say(f"{n} stones: {last('run')[:90]}"); screen(f"PLAY {then}", 40)
