@@ -39,6 +39,10 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
     var stage = 0; private set
     val foe get() = Foe.entries[stage % Foe.entries.size]
     val lap get() = stage / Foe.entries.size
+    /** From the second lap on each has learned the trick of another besides its own: always the same one for the same climb and duel. */
+    val aid get() = aid(stage)
+    fun aid(at: Int): Foe? { if (at < Foe.entries.size) return null; val own = at % Foe.entries.size; val all = Foe.entries.filter { it != Foe.RABBIT && it.ordinal != own }; return all[Random(seed * 31 + at).nextInt(all.size)] }
+    private fun can(f: Foe) = foe == f || aid == f
     var foeLife = 0; private set
     /** How many stones the other puts down in a turn: one more on every lap. */
     val foeMoves get() = foe.moves + lap
@@ -59,7 +63,7 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
     val lost get() = phase == Phase.LOST
 
     init { repeat(Rules.PLAIN) { pouch += Stone.PLAIN }; pouch += Stone.TWICE; pouch += Stone.BOMB; pouch += Stone.FIRE; repeat(g(Gear.PACK)) { pouch += pool.random(rng) }; life = most; meet() }
-    private fun meet() { board = Board(); turn = 0; streak = 0; spirit = g(Gear.INCENSE); moves = Rules.MOVES; cloud = -1; eaten = false; last = -1; foeLife = foeMost; left.clear(); hand.clear(); repeat(Rules.HAND) { draw() }; phase = Phase.MINE; if (foe == Foe.SAGE) { put(N * N / 2, FOE, Stone.PLAIN) } }
+    private fun meet() { board = Board(); turn = 0; streak = 0; spirit = g(Gear.INCENSE); moves = Rules.MOVES; cloud = -1; eaten = false; last = -1; foeLife = foeMost; left.clear(); hand.clear(); repeat(Rules.HAND) { draw() }; phase = Phase.MINE; if (can(Foe.SAGE)) { put(N * N / 2, FOE, Stone.PLAIN) } }
     /** Straight to a certain duel (for tests and pictures). */
     fun skip(to: Int) { stage = to; meet(); events.clear() }
     private fun draw() { if (left.isEmpty()) { left += pouch; left.shuffle(rng); for (h in hand) left.remove(h) }; if (left.isEmpty()) hand += Stone.PLAIN else hand += left.removeAt(left.size - 1) }
@@ -68,12 +72,12 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
     // ---- My turn
     fun can(slot: Int, at: Int) = phase == Phase.MINE && slot in hand.indices && at in 0 until N * N && (board.side[at] == NONE || hand[slot] == Stone.SHADOW && board.side[at] == FOE)
     /** Whether the haetae will eat what the next stone can do. */
-    val hungry get() = foe == Foe.HAETAE && !eaten
+    val hungry get() = can(Foe.HAETAE) && !eaten
     fun place(slot: Int, at: Int): Boolean {
         if (!can(slot, at)) return false
         val what = hand.removeAt(slot); draw(); moves--
         if (board.side[at] == FOE) gone(at, Event.Gone.How.COVERED)
-        val dull = what != Stone.PLAIN && hungry; if (foe == Foe.HAETAE && what != Stone.PLAIN) { eaten = !eaten; if (dull) events += Event.Trick(foe, listOf(at)) }
+        val dull = what != Stone.PLAIN && hungry; if (can(Foe.HAETAE) && what != Stone.PLAIN) { eaten = !eaten; if (dull) events += Event.Trick(Foe.HAETAE, listOf(at)) }
         put(at, ME, if (dull) Stone.PLAIN else what)
         if (!dull) when (what) {
             Stone.TWICE -> moves++
@@ -97,7 +101,7 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
             val rows = board.rows(who); if (rows.isEmpty()) continue
             val all = rows.flatMap { it.at }.distinct(); val kinds = all.associateWith { board.kind[it] }; var base = rows.sumOf { Rules.strike(it.at.size) }; var times = rows.size
             if (who == ME) { base += kinds.values.count { it == Stone.FIRE } * Rules.FIRE + min(Rules.MOST_STREAK, streak) * Rules.STREAK; repeat(kinds.values.count { it == Stone.GOLD }) { times *= 2 } } else base = foe.hit * rows.size + lap * 2
-            var total = base * times; if (who == ME && foe == Foe.TURTLE) total = max(1, total - 3)
+            var total = base * times; if (who == ME && can(Foe.TURTLE)) total = max(1, total - 3)
             events += Event.Struck(who, rows, kinds, base, times, total); for (q in all) board.take(q)
             if (who == ME) { streak++; dealt += total; bestHit = max(bestHit, total); foeLife = max(0, foeLife - total); events += Event.Hurt(FOE, total, foeLife); val j = kinds.values.count { it == Stone.JADE } * Rules.JADE; if (j > 0) heal(j) }
             else { streak = 0; life = max(0, life - total); events += Event.Hurt(ME, total, life) }
@@ -111,8 +115,8 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
     // ---- The other's turn
     fun answer() {
         if (phase != Phase.THEIRS) return
-        phase = Phase.MINE; moves = Rules.MOVES; turn++; val f = foe; val now = f.every > 0 && turn % f.every == 0
-        if (now) when (f) {
+        phase = Phase.MINE; moves = Rules.MOVES; turn++; val now = listOfNotNull(foe, aid).filter { it.every > 0 && turn % it.every == 0 }
+        for (f in now) when (f) {
             Foe.TOAD -> board.near().filter { board.worth(it, ME) < Board.FIVE && board.worth(it, FOE) < Board.FIVE }.takeIf { it.isNotEmpty() && board.side.count { s -> s == LEAF } < 6 }?.let { val q = it.random(rng); board.put(q, LEAF); events += Event.Trick(f, listOf(q)) }
             Foe.MAGPIE -> mine().maxByOrNull { board.worth(it, ME) + rng.nextInt(20) }?.let { events += Event.Trick(f, listOf(it)); gone(it, Event.Gone.How.CARRIED) }
             Foe.DEER -> if (foeLife < foeMost) { val by = min(3, foeMost - foeLife); foeLife += by; events += Event.Trick(f, emptyList()); events += Event.Healed(FOE, by) }
@@ -122,7 +126,7 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
             else -> Unit
         }
         settle(); if (phase != Phase.MINE) return
-        repeat(foeMoves + if (now && f == Foe.TIGER) 1 else 0) { k -> if (phase == Phase.MINE) { if (k == foeMoves) events += Event.Trick(f, emptyList()); board.near().ifEmpty { null }?.let { put(think(it), FOE, Stone.PLAIN); settle() } } }
+        repeat(foeMoves + if (Foe.TIGER in now) 1 else 0) { k -> if (phase == Phase.MINE) { if (k == foeMoves) events += Event.Trick(Foe.TIGER, emptyList()); board.near().ifEmpty { null }?.let { put(think(it), FOE, Stone.PLAIN); settle() } } }
         if (phase != Phase.MINE) return
         for (q in 0 until N * N) if (board.side[q] == ME && board.kind[q] == Stone.SEED) { board.kind[q] = Stone.PLAIN; Board.around(q).filter { board.side[it] == NONE }.maxByOrNull { board.worth(it, ME) + rng.nextInt(9) }?.let { put(it, ME, Stone.PLAIN) } }
         settle()

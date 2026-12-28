@@ -2,7 +2,9 @@ package com.jeiel85.omok.view
 
 import com.jeiel85.omok.core.Foe
 import com.jeiel85.omok.core.Gear
+import com.jeiel85.omok.core.Goal
 import com.jeiel85.omok.core.Stone
+import com.jeiel85.omok.core.Watch
 
 /** Names and what things do, in Korean. */
 object Words {
@@ -18,6 +20,15 @@ object Words {
     }
     /** What is said when the trick is played. */
     fun act(f: Foe) = when (f) { Foe.TOAD -> "연잎이오!"; Foe.MAGPIE -> "이건 내 거!"; Foe.DEER -> "불로초 냠냠"; Foe.TIGER -> "한 알 더!"; Foe.FOX -> "이리 온"; Foe.GOBLIN -> "방망이 나간다!"; Foe.HAETAE -> "재주 냠!"; Foe.DRAGON -> "구름 받아라!"; Foe.RABBIT, Foe.TURTLE, Foe.SAGE -> "" }
+    fun goal(g: Goal) = when (g) {
+        Goal.ROWS_3 -> "다섯 알 잇기 ${g.need}번"; Goal.BEAT_2, Goal.BEAT_4, Goal.BEAT_6, Goal.BEAT_8, Goal.BEAT_10 -> "상대 ${g.need}명 내리 이기기"; Goal.BEAT_11 -> "산신령까지 내리 이기기"
+        Goal.HIT_8, Goal.HIT_20, Goal.HIT_40, Goal.HIT_80 -> "한 방에 ${g.need} 때리기"; Goal.DEALT_300, Goal.DEALT_900 -> "한 번 올라가며 모두 ${g.need} 때리기"
+        Goal.SPIRIT_3 -> "기운을 채워 한 알 더 두기 ${g.need}번"; Goal.KNACK_10 -> "재주 있는 돌 ${g.need}개 놓기"
+        Goal.BOMB_6 -> "폭약 돌로 ${g.need}개 터뜨리기"; Goal.PUSH_12 -> "바람 돌로 ${g.need}개 밀어내기"
+        Goal.DOUBLE_1 -> "두 줄을 한꺼번에 잇기"; Goal.DOUBLE_10 -> "두 줄을 한꺼번에 잇기 ${g.need}번"; Goal.TRIPLE_1 -> "세 줄을 한꺼번에 잇기"; Goal.LONG_2 -> "여섯 알 넘게 잇기 ${g.need}번"
+        Goal.STREAK_4, Goal.STREAK_9 -> "맞지 않고 ${g.need}줄 잇기"; Goal.QUICK_2 -> "${Watch.QUICK}차례 안에 이기기 ${g.need}번"; Goal.CLEAN_3 -> "한 대도 안 맞고 이기기 ${g.need}번"; Goal.TIGER_1 -> "호랑이를 한 대도 안 맞고 이기기"
+        Goal.FIRE_10 -> "불 돌이 든 줄 ${g.need}번"; Goal.GOLD_10 -> "금 돌이 든 줄 ${g.need}번"; Goal.THIN_3 -> "한 번 올라가며 보통 돌 ${g.need}개 버리기"; Goal.STONES_3 -> "돌방에서 새 돌 ${g.need}가지 들이기"
+    }
     fun name(g: Gear) = when (g) { Gear.ROOT -> "산삼"; Gear.MAT -> "돗자리"; Gear.INCENSE -> "향"; Gear.PACK -> "봇짐"; Gear.BOOK -> "기보"; Gear.GOURD -> "호리병" }
     fun effect(g: Gear, l: Int) = when (g) { Gear.ROOT -> "체력이 ${3 * l} 늘어요"; Gear.MAT -> "이길 때마다 $l 더 회복해요"; Gear.INCENSE -> "기운을 $l 채우고 시작해요"; Gear.PACK -> "재주 있는 돌 ${l}개를 더 들고 가요"; Gear.BOOK -> "엽전을 ${20 * l}% 더 받아요"; Gear.GOURD -> "차가 ${2 * l} 더 회복시켜요" }
 }

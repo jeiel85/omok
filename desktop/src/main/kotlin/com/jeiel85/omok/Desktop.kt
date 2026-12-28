@@ -59,7 +59,7 @@ private fun film(out: String, seed: Int, from: Float, until: Float, every: Float
 }
 
 private fun pages(out: String, config: Lwjgl3ApplicationConfiguration) {
-    val host = Bare("0.3.0").also { it.write("save", "2;7;12;214;2,1,0,1,0,1;1,1,1,1,1,1,1,1,0,1,0,0;14,11,8,7,5,3,1,0,0,0,0") }
+    val host = Bare("0.3.0").also { it.write("save", "2;7;12;214;2,1,0,1,0,1;1,1,1,1,1,1,1,1,0,1,0,0;14,11,8,7,5,3,1,0,0,0,0"); it.write("goals", "1;1,1,1,1,1,0,1,0,0" + ",0".repeat(21) + ";5,7,8;1,0,2") }
     val game = Game(host).also { it.tick = 1f / 60; it.wide = WIDE; it.tall = TALL; it.seed = 11 }
     Lwjgl3Application(object : ApplicationListener by game {
         override fun render() {
@@ -67,7 +67,7 @@ private fun pages(out: String, config: Lwjgl3ApplicationConfiguration) {
             fun wait(s: Float, play: Boolean = false) { var t = 0f; while (t < s) { if (play) hand.step(1f / 60); buffer.begin(); game.render(); buffer.end(); t += 1f / 60 } }
             fun shot(name: String, after: Float = 1f) { wait(after); shoot(buffer, "$out/%02d-$name.png".format(n++)) }
             shot("logo", .7f); wait(2.4f); shot("title"); game.show(Over.SHOP); shot("shop", .3f); game.ui.tap("새 돌"); shot("stones", .3f)
-            for (o in listOf(Over.BOOK, Over.SETTINGS, Over.HOW, Over.CREDITS, Over.WIPE)) { game.show(o); shot(o.name.lowercase(), .3f) }
+            for (o in listOf(Over.GOALS, Over.BOOK, Over.SETTINGS, Over.HOW, Over.CREDITS, Over.WIPE)) { game.show(o); shot(o.name.lowercase(), .3f) }
             game.show(Over.NONE); wait(.1f); game.ui.tap("게임 시작"); wait(5f, true); game.show(Over.PAUSE); shot("pause", .3f); game.show(Over.NONE)
             val run = game.table!!.run; hand.reach(3); var t = 0f; while (game.over != Over.PICK && !run.lost && t < 120f) { wait(.25f, true); if (game.over != Over.PICK) t += .25f }; shot("pick", .8f)
             if (run.phase == Phase.WON) run.next(); game.table!!.meet(); game.show(Over.NONE); val rng = Random(2); while (!run.lost) { when (run.phase) { Phase.MINE -> { val (s, a) = choose(Bot.MASH, run, rng); run.place(s, a) }; Phase.THEIRS -> run.answer(); Phase.WON -> run.next(); else -> Unit } }

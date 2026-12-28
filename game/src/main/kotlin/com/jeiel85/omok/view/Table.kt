@@ -78,7 +78,9 @@ class Table(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
     fun forget() { aim = -1 }
 
     // ---- What happened, one thing after another
-    private fun tell() { for (e in run.events) todo += { show(e) }; run.events.clear() }
+    /** Whoever else wants to know what happens (the goals). */
+    var seen: (Event) -> Unit = {}
+    private fun tell() { for (e in run.events) { seen(e); todo += { show(e) } }; run.events.clear() }
     private fun faceX() = ui.w * .33f
     private fun faceY() = by + bw + (ui.high - by - bw) * .42f
     private fun heroX() = 1.45f
@@ -168,9 +170,9 @@ class Table(private val kit: Kit, private val ui: Ui, private val feel: Feel, va
         // Its name, its life, its trick.
         val x = ui.w * .585f; val w = ui.w - x - .3f; val ty = top + (ui.high - top) * .46f; kit.draw(kit.picture("slab"), x + w / 2, ty, w + .4f, 3.9f, 0f, Ink.PAPER, up)
         if (up < .6f) return
-        val l = x + .15f; ui.title(Words.name(f) + if (run.lap > 0) " ${run.lap + 1}" else "", l, ty + 1.22f, .82f, Ink.DARK, Align.left, within = w - .3f); lines(Words.trick(f), l, ty + .42f, .42f, Ink.BROWN, w - .3f)
+        val l = x + .15f; ui.title(Words.name(f) + if (run.lap > 0) " ${run.lap + 1}" else "", l, ty + 1.22f, .82f, Ink.DARK, Align.left, within = w - .3f); val a = run.aid; if (a == null) lines(Words.trick(f), l, ty + .42f, .42f, Ink.BROWN, w - .3f) else { ui.words(Words.trick(f), l, ty + .56f, .37f, Ink.BROWN, Align.left, within = w - .3f); lines("${Words.name(a)}처럼 ${Words.trick(a)}", l, ty + .05f, .37f, Ink.RED, w - .3f) }
         bar(l, ty - .74f, w - .3f, foeShown, foeLife, run.foeMost.toFloat(), Ink.RED, forecast); ui.words("${(foeLife + .5f).toInt()}", l, ty - 1.3f, .46f, Ink.DARK, Align.left)
-        if (f.every > 0) for (i in 0 until f.every) kit.draw(kit.disc, x + w - .4f - (f.every - 1 - i) * .36f, ty - 1.3f, .25f, .25f, 0f, if (i < run.turn % f.every) Ink.RED else Ink.ASH)
+        val every = if (f.every > 0) f.every else run.aid?.every ?: 0; for (i in 0 until every) kit.draw(kit.disc, x + w - .4f - (every - 1 - i) * .36f, ty - 1.3f, .25f, .25f, 0f, if (i < run.turn % every) Ink.RED else Ink.ASH)
     }
     /** Words over two lines, broken at a space, if they do not fit on one. */
     private fun lines(t: String, x: Float, y: Float, size: Float, color: Color, w: Float) { if (t.length * size * .82f < w) { ui.words(t, x, y - .1f, size, color, Align.left); return }; val m = t.indices.filter { t[it] == ' ' }.minByOrNull { abs(it - t.length / 2) } ?: return; ui.words(t.substring(0, m), x, y + .08f, size, color, Align.left, within = w); ui.words(t.substring(m + 1), x, y - .38f, size, color, Align.left, within = w) }
