@@ -124,8 +124,8 @@ class Game(private val host: Host) : ApplicationAdapter() {
         }
         kit.batch.end()
         val now = "screen $place $over"; if (now != said) { said = now; host.tell(now) }
-        b?.let { q -> val r = q.run; val how = "run ${r.stage} ${r.phase}${if (q.busy) " BUSY" else ""} moves ${r.moves} life ${r.life} foe ${r.foeLife} stones ${r.board.stones} dealt ${r.dealt} pouch ${r.pouch.size} slot ${q.slot} at ${q.where} board ${r.board.side.joinToString("")}"; if (how != told) { told = how; host.tell(how) } }
-        val spots = ui.places; if (spots != placed) { placed = spots; host.tell("places $spots") }
+        if (host.heard) b?.let { q -> val r = q.run; val how = "run ${r.stage} ${r.phase}${if (q.busy) " BUSY" else ""} moves ${r.moves} life ${r.life} foe ${r.foeLife} stones ${r.board.stones} dealt ${r.dealt} pouch ${r.pouch.size} slot ${q.slot} at ${q.where} board ${r.board.side.joinToString("")}"; if (how != told) { told = how; host.tell(how) } }
+        if (host.heard) { val spots = ui.places; if (spots != placed) { placed = spots; host.tell("places $spots") } }
     }
     private fun finish() { val r = table!!.run; earned = Rules.coins(r.stage, r.dealt, save[Gear.BOOK]); save.earn(earned); beat = save.note(r.stage); shownCoins = 0f; host.trade.finished(); keep(); show(Over.RESULT); ears.sound("over") }
     /** What an ad gives; whoever bought the ads off gets it at once. */
@@ -212,7 +212,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
         ui.cover(.6f); val r = table!!.run; val c = ui.w / 2; val m = ui.h / 2 + .2f; ui.panel(c, m - .15f, 8.4f, 14.3f)
         ui.title("이긴 상대", c, m + 5.75f, .56f, Ink.GREEN); val t = Interpolation.pow3Out.apply(min(1f, opened / .9f)); ui.title("${(r.stage * t + .01f).toInt()}", c, m + 4.45f, 1.7f, Ink.DARK)
         if (beat) { kit.draw(kit.picture("bar"), c, m + 3.2f, 3f, .9f, 0f, Ink.RED); ui.title("새 기록", c, m + 3.2f, .48f) } else ui.words("가장 많이 ${save.best}", c, m + 3.2f, .4f, Ink.BLUE)
-        ui.words("때린 힘", c - 2f, m + 2.25f, .34f, Ink.BLUE); ui.title("%,d".format(r.dealt), c - 2f, m + 1.6f, .66f, Ink.DARK); ui.words("가장 센 한 방", c + 2f, m + 2.25f, .34f, Ink.BLUE); ui.title("%,d".format(r.bestHit), c + 2f, m + 1.6f, .66f, Ink.DARK)
+        ui.words("때린 힘", c - 2f, m + 2.25f, .34f, Ink.BLUE); ui.title(commas(r.dealt), c - 2f, m + 1.6f, .66f, Ink.DARK); ui.words("가장 센 한 방", c + 2f, m + 2.25f, .34f, Ink.BLUE); ui.title(commas(r.bestHit), c + 2f, m + 1.6f, .66f, Ink.DARK)
         if (news.isNotEmpty()) { ui.words("처음 이긴 상대 ${news.size}", c, m + .85f, .34f, Ink.RED); for ((n, k) in news.take(6).withIndex()) ui.fit("foe${k.ordinal}", c + (n - (min(6, news.size) - 1) / 2f) * 1.2f, m + .05f, 1.1f, 1.1f) } else ui.fit("foe${r.foe.ordinal}", c, m + .3f, 1.9f, 1.7f)
         val all = earned * (if (doubled) 2 else 1); shownCoins += (all - shownCoins) * min(1f, dt * 6f); ui.fit("coin", c - 1f, m - 1.15f, .8f, .8f); ui.title("+${(shownCoins + .5f).toInt()}", c - .35f, m - 1.15f, .7f, Ink.RED, Align.left)
         if (!doubled) ui.button("두 배로 받기", "두 배로 받기", c, m - 2.25f, 5.6f, 1.15f, Ink.GREEN, small = gift("광고 없이", "광고 보기"), on = gifts) { reward { doubled = true; save.earn(earned); keep(); ears.sound("spirit", 1f, 1.3f) } }
@@ -227,7 +227,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
 
     /** Things for the climb on one page, stones that can be met on the way on the other. */
     private fun shop() {
-        val top = page("돌방"); ui.fit("coin", ui.w - 2.3f, top, .7f, .7f); ui.title("%,d".format(save.coins), ui.w - 1.85f, top, .5f, Ink.GOLD, Align.left, within = 1.6f); val c = ui.w / 2; val w = min(9.4f, ui.w - .5f)
+        val top = page("돌방"); ui.fit("coin", ui.w - 2.3f, top, .7f, .7f); ui.title(commas(save.coins), ui.w - 1.85f, top, .5f, Ink.GOLD, Align.left, within = 1.6f); val c = ui.w / 2; val w = min(9.4f, ui.w - .5f)
         for ((n, s) in listOf("채비", "새 돌").withIndex()) ui.button(s, s, c + (n - .5f) * w / 2, top - 1.45f, w / 2 - .15f, 1f, if (page == n) Ink.RED else Ink.DARK) { page = n }
         fun row(y: Float, tall: Float, picture: String, name: String, what: String, level: Int, most: Int, cost: Int, word: String, buy: () -> Boolean) {
             ui.panel(c, y, w, tall - .2f); ui.fit(picture, c - w / 2 + 1.2f, y, 1.5f, tall - .7f); val x = c - w / 2 + 2.2f; ui.title(name, x, y + tall * .19f, .5f, Ink.DARK, Align.left); ui.words(what, x, y - .1f, .37f, Ink.BROWN, Align.left, within = w - 4.8f)
