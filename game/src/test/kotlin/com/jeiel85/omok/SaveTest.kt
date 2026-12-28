@@ -26,4 +26,33 @@ class SaveTest {
         for (f in Foe.entries) assertEquals("$f: says something when it does something", f.every > 0 || f == Foe.HAETAE, Words.act(f).isNotEmpty())
     }
     @Test fun `no ad before the second climb is over nor soon after another`() { val b = Breaks(); assertFalse(b.due(1000)); b.finished(); assertFalse(b.due(1000)); b.finished(); assertTrue(b.due(1000)); b.shown(1000); assertFalse(b.due(1179)); assertTrue(b.due(1180)) }
+
+    @Test fun `a run goes on just as it stood`() {
+        var won = 0; var lost = 0; val seen = HashSet<Phase>()
+        for (seed in 1..14) {
+            val r = Run(seed, IntArray(Gear.entries.size) { minOf(seed % 3, Gear.entries[it].most) }, if (seed % 2 == 0) Stone.known else Stone.special); val dice = kotlin.random.Random(seed); var n = 0
+            fun same(): Run {
+                val q = Run.read(r.line)!!; assertEquals(r.line, q.line); assertEquals(r.phase, q.phase); assertEquals(r.foe, q.foe); assertEquals(r.hungry, q.hungry); assertEquals(r.pouch, q.pouch); assertEquals(r.hand, q.hand); assertArrayEquals(r.board.side, q.board.side); assertArrayEquals(r.board.kind, q.board.kind); seen += r.phase
+                assertEquals("the same dice every time", q.offers(), Run.read(r.line)!!.offers()); return Run.read(r.line)!!
+            }
+            while (!r.lost && r.stage < 9 && n++ < 700) {
+                val q = same()
+                when (r.phase) {
+                    // What a stone does is the same as well, wherever the run has been in between.
+                    Phase.MINE -> { val (s, at) = choose(if (seed % 3 == 0) Bot.MASH else Bot.CASUAL, r, dice); assertTrue(q.place(s, at)); assertTrue(r.place(s, at)); assertEquals(r.foeLife, q.foeLife); assertArrayEquals(r.board.side, q.board.side) }
+                    Phase.THEIRS -> { val w = Run.read(r.line)!!; q.answer(); w.answer(); assertArrayEquals(q.board.side, w.board.side); r.answer() }
+                    Phase.WON -> { won++; if (dice.nextBoolean()) r.add(r.offers().first()) else r.drop(); same(); r.next() }
+                    Phase.LOST -> Unit
+                }
+                r.events.clear()
+            }
+            if (r.lost) { lost++; val q = same(); q.revive(); assertEquals(Phase.MINE, q.phase); assertEquals(q.most / 2, q.life) }
+        }
+        assertEquals(Phase.entries.toSet(), seen); assertTrue("won $won", won > 10); assertTrue("lost $lost", lost > 3)
+    }
+    @Test fun `a line of a run that makes no sense is not believed`() {
+        val good = Run(7).line; assertNotNull(Run.read(good)); val p = good.split(";")
+        fun with(i: Int, v: String) = p.toMutableList().also { it[i] = v }.joinToString(";")
+        for (bad in listOf("", "x", "$good;1", with(0, "2"), with(2, "-1"), with(3, "9"), with(3, "2"), with(3, "3"), with(4, "0"), with(4, "999"), with(5, "0"), with(8, "99"), with(9, "0"), with(12, "81"), with(13, "2"), with(15, p[15] + "0"), with(15, "7" + p[15].drop(1)), with(15, "1".repeat(81)), with(16, "?" + p[16].drop(1)), with(17, ""), with(19, "a"), with(20, ""), with(21, "0,0"))) assertNull(bad, Run.read(bad))
+    }
 }

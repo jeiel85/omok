@@ -18,7 +18,7 @@ def adb(*a, raw=False, wait=120, ok=True):
 def sh(c, **k): return adb("shell", c, **k)
 def shot(name): (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p", raw=True)); say(f"shot {name}")
 def say(s): print(f"{time.time() - begun:6.1f} {s}", flush=True)
-def fail(s): shot("failed"); say("FAILED " + s); print(sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'", ok=False), [(w, b) for w, b in nodes()][:12]); print("\n".join(lines[-40:])); raise SystemExit(1)
+def fail(s): shot("failed"); say("FAILED " + s); print(sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'", ok=False), [(w, b) for w, b in nodes()][:12]); print("\n".join(lines[-40:])); print("crashed:", (crashed() or [None])[0], "\n" + sh(f"dumpsys activity exit-info {PKG} | head -16; pidof {PKG}", ok=False)); raise SystemExit(1)
 def nodes():
     """Words and places of what the system shows (the game itself is one picture without words)."""
     xml = sh("uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; cat /data/local/tmp/u.xml", ok=False)
@@ -116,9 +116,14 @@ def game():
     # Won: something for the pouch, then the next duel.
     screen("PLAY PICK", 20); time.sleep(.6); shot("pick"); had = run()["pouch"]; press(next(n for n in places() if n.startswith("고르기"))); until("the stone in the pouch", lambda: run()["pouch"] == had + 1, 8); time.sleep(.5); shot("picked"); assert not any(n.startswith("고르기") for n in places()), places()
     sh("input keyevent 4"); screen("PLAY PAUSE"); press("계속하기"); screen("PLAY PICK", 10); press("다음 상대"); screen("PLAY NONE"); until("the next duel", lambda: run()["duel"] == 1 and mine(), 40); [put() for _ in range(6)]; shot("duel2")
+    # The system closes the game: the run is still there, with every stone where it lay.
+    again = 0
+    if mine():
+        time.sleep(.6); was = kept("run"); assert was and was.startswith("1;"), was; had = run(); again = len(lines); sh(f"am force-stop {PKG}"); start(); screen("TITLE NONE", 60); until("the run to be offered", lambda: "이어 하기" in places(), 8); shot("left"); press("이어 하기"); screen("PLAY NONE")
+        until("the run once more", lambda: any(l.startswith("run ") for l in lines[again:]) and mine(), 40); time.sleep(1); now = run(); assert kept("run") == was and all(now[k] == had[k] for k in ("duel", "phase", "moves", "life", "foe", "dealt", "pouch", "board")), (was, kept("run"), had, now); say("a run the system has closed goes on")
     lose(); time.sleep(.6); shot("lost")
     # Going on for an ad, if one came (that is up to the network): the test ad is watched, closed, and the duel goes on.
-    until("an answer of the ads", lambda: any(l.startswith("ads reward") for l in lines), 40); say(last("ads reward"))
+    until("an answer of the ads", lambda: any(l.startswith("ads reward") for l in lines[again:]), 40); say(last("ads reward"))
     if "다시 일어나기" in places():
         press("다시 일어나기"); until("the ad", lambda: last("ads reward shown") or last("ads reward closed"), 20); say("an ad is up"); time.sleep(4); shot("ad")
         end = time.time() + 75
@@ -133,9 +138,9 @@ def game():
             screen("PLAY NONE", 15); until("my turn again", mine, 20); shot("revived"); assert run()["life"] >= 10 and run()["stones"] == 0, last("run"); lose("RESULT")
         else: screen("PLAY LOST", 15); press("끝내기")
     else: press("끝내기")
-    screen("PLAY RESULT", 40); time.sleep(1.2); shot("result"); save = kept("save"); say(f"kept: {save}"); assert save and save.startswith("2;") and int(save.split(";")[1]) > 0, save
+    screen("PLAY RESULT", 40); time.sleep(1.2); shot("result"); save = kept("save"); say(f"kept: {save}"); assert not kept("run"), kept("run"); assert save and save.startswith("2;") and int(save.split(";")[1]) > 0, save
     press("다시 오르기"); screen("PLAY NONE", 20); press("멈춤"); screen("PLAY PAUSE"); press("처음 화면으로"); screen("TITLE NONE"); assert "이어 하기" in places(), places(); shot("going"); press("이어 하기"); screen("PLAY NONE")
-    sh(f"am force-stop {PKG}"); start(); screen("TITLE NONE", 60); assert kept("save") == save, (kept("save"), save); say("a climb left, gone on with, and the record after a restart are right")
+    sh(f"am force-stop {PKG}"); start(); screen("TITLE NONE", 60); until("the run to be offered", lambda: "이어 하기" in places(), 8); assert kept("save") == save, (kept("save"), save); say("a climb left, gone on with, and the record after a restart are right")
     if (c := crashed()): fail(c[0])
     sh(f"am force-stop {PKG}")
 

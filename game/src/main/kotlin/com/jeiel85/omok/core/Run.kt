@@ -134,6 +134,9 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
         return places.maxBy { q -> val own = board.worth(q, FOE); val mine = board.worth(q, ME); (if (own >= Board.FIVE && !sharp) own / 200 else own) * 1.05f + (if (sees) mine.toFloat() else min(mine, 150) * .5f) + rng.nextInt(12) }
     }
 
+    /** The run as it stands, as one line: what is left of it when the system closes the game. The rules decide everything at once, so it can be written at any time. (The board: whose, then which kind, a letter for each place.) */
+    val line: String get() = (listOf(1, seed, stage, phase.ordinal, life, foeLife, turn, streak, spirit, moves, dealt, bestHit, cloud, if (eaten) 1 else 0, last, board.side.joinToString(""), board.kind.joinToString("") { "${'a' + it.ordinal}" }) + listOf(pouch, left, hand, pool).map { l -> l.joinToString("") { "${'a' + it.ordinal}" } } + gear.joinToString(",")).joinToString(";")
+
     // ---- After a duel
     fun offers(): List<Stone> { val all = pool.shuffled(rng); return all.take(Rules.OFFERS) }
     fun add(s: Stone) { pouch += s }
@@ -146,4 +149,21 @@ class Run(val seed: Int, private val gear: IntArray = IntArray(Gear.entries.size
     fun revive() { if (phase != Phase.LOST) return; life = most / 2; board = Board(); streak = 0; cloud = -1; moves = Rules.MOVES; phase = Phase.MINE }
 
     fun copy(): Run { val c = Run(seed, gear, pool); c.rng = Random(rng.nextInt()); c.board = board.copy(); c.pouch.clear(); c.pouch += pouch; c.left.clear(); c.left += left; c.hand.clear(); c.hand += hand; c.phase = phase; c.life = life; c.stage = stage; c.foeLife = foeLife; c.turn = turn; c.streak = streak; c.spirit = spirit; c.moves = moves; c.dealt = dealt; c.bestHit = bestHit; c.cloud = cloud; c.eaten = eaten; c.last = last; c.events.clear(); return c }
+
+    companion object {
+        /** The run that wrote this line; null where the line makes no sense. */
+        fun read(line: String): Run? {
+            val p = line.split(";"); if (p.size != 22 || p[0] != "1") return null
+            val n = p.subList(0, 15).map { it.toIntOrNull() ?: return null }; val phase = Phase.entries.getOrNull(n[3]) ?: return null; val all = Board.N * Board.N
+            if (n[2] !in 0..9999 || n.subList(4, 12).any { it < 0 } || n[8] > Rules.SPIRIT || n[9] > 99 || n[12] !in -1 until all || n[13] !in 0..1 || n[14] !in -1 until all) return null
+            fun stones(s: String): List<Stone>? = s.map { Stone.entries.getOrNull(it - 'a') ?: return null }
+            val side = p[15].map { it - '0' }; val kind = stones(p[16]) ?: return null; if (side.size != all || kind.size != all || side.any { it !in NONE..LEAF } || side.none { it == NONE }) return null
+            val pouch = stones(p[17]) ?: return null; val left = stones(p[18]) ?: return null; val hand = stones(p[19]) ?: return null; val pool = stones(p[20])?.ifEmpty { null } ?: return null; if (hand.size != Rules.HAND || pouch.isEmpty() || pouch.size > 9999) return null
+            val gear = p[21].split(",").map { it.toIntOrNull() ?: -1 }; if (gear.size != Gear.entries.size || Gear.entries.any { gear[it.ordinal] !in 0..it.most }) return null
+            val r = Run(n[1], gear.toIntArray(), pool); if (n[4] > r.most || (n[4] == 0) != (phase == Phase.LOST) || (n[5] == 0) != (phase == Phase.WON) || phase == Phase.MINE && n[9] == 0) return null
+            // (Dice of its own from here on, the same every time this line is read.)
+            r.rng = Random(line.hashCode()); r.stage = n[2]; r.phase = phase; r.life = n[4]; r.foeLife = n[5]; r.turn = n[6]; r.streak = n[7]; r.spirit = n[8]; r.moves = n[9]; r.dealt = n[10]; r.bestHit = n[11]; r.cloud = n[12]; r.eaten = n[13] == 1; r.last = n[14]
+            r.board = Board(side.toIntArray(), kind.toTypedArray()); r.pouch.clear(); r.pouch += pouch; r.left.clear(); r.left += left; r.hand.clear(); r.hand += hand; r.events.clear(); return r
+        }
+    }
 }
